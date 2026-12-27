@@ -1,0 +1,203 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Mapa 3D Aldeia Praia</title>
+<meta name="claude:search" content="Exemplo de mapa 3D interativo do Aldeia Praia Park, um parque aquático com piscina de ondas, praia de areia, quiosques, área kids e tobogã. A pessoa toca em um lugar para ver a foto de frente, pede a rota a pé e anda por ela, e monta um cartaz com QR Code para imprimir. Maquete colorida em tela cheia, com céu azul e areia clara.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@500;700;800&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--tinta:#06324a;--suave:#47687a;--mar:#0a7fae;--sol:#ffc629;--rota:#f0501a;--areia:#fff6e2;--linha:#dfe9ec;--topo:env(safe-area-inset-top,0px);--base:env(safe-area-inset-bottom,0px)}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html,body{height:100%}
+body{margin:0;overflow:hidden;background:#bfe8f5;color:var(--tinta);font:500 16px/1.5 Nunito,system-ui,sans-serif}
+h1,h2{font-family:"Baloo 2",Nunito,sans-serif;line-height:1.05;margin:0;font-weight:700}
+h2{font-size:26px}
+p{margin:0}
+button,select{font:inherit;color:inherit}
+button{cursor:pointer;border:0;background:none;min-height:44px}
+:focus-visible{outline:3px solid var(--rota);outline-offset:2px}
+#mapa{position:fixed;inset:0;width:100%;height:100%;touch-action:none;display:block}
+#pinos{position:fixed;inset:0;overflow:hidden;pointer-events:none}
+
+/* pinos */
+.pino{position:absolute;left:0;top:0;min-height:0;padding:0;display:flex;align-items:center;pointer-events:auto;white-space:nowrap;will-change:transform}
+.pino b{width:32px;height:32px;border-radius:50%;background:var(--mar);color:#fff;border:3px solid #fff;display:grid;place-items:center;font:800 15px/1 Nunito,sans-serif;box-shadow:0 2px 6px #06324a55;flex:none}
+.pino span{background:#fff;border-radius:0 14px 14px 0;margin-left:-12px;padding:2px 11px 2px 17px;font-weight:800;font-size:14px;box-shadow:0 2px 6px #06324a33}
+.pino::after{content:"";position:absolute;left:15px;top:30px;width:2px;height:16px;background:#fff}
+.pino b{position:relative;z-index:1}
+.pino.mini span{display:none}
+.pino.on b{background:var(--sol);color:var(--tinta)}
+.pino.aqui b{background:var(--rota);color:#fff}
+.quieto .pino{display:none}
+#eu{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:#1a73e8;border:4px solid #fff;box-shadow:0 2px 8px #06324a88}
+#eu::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:#1a73e8;z-index:-1;animation:pulso 2s ease-out infinite}
+@keyframes pulso{from{transform:scale(1);opacity:.55}to{transform:scale(2.6);opacity:0}}
+@media(prefers-reduced-motion:reduce){#eu::before{animation:none;opacity:0}}
+
+/* topo */
+#topo{position:fixed;left:0;right:0;top:0;padding:calc(12px + var(--topo)) 12px 0;display:flex;gap:8px;align-items:flex-start;justify-content:space-between;pointer-events:none}
+#marca{pointer-events:auto;white-space:nowrap;flex:none;background:var(--mar);color:#fff;border-radius:18px;padding:9px 16px 7px}
+#marca h1{font-size:21px;font-weight:800}
+#marca p{font-size:13px;font-weight:700;line-height:1.3}
+#acoes{display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end;pointer-events:auto}
+.bt{background:#fff;border-radius:22px;padding:0 16px;font-weight:800;font-size:15px;box-shadow:0 2px 8px #06324a26}
+.bt:hover{background:var(--areia)}
+.bt.forte{background:var(--sol);box-shadow:none}
+.bt.forte:hover{background:#ffd45c}
+.bt.leve{background:#eaf4f7;box-shadow:none}
+.bt.leve:hover{background:#dcecf1}
+
+/* painel */
+#painel{position:fixed;left:12px;top:calc(88px + var(--topo));width:348px;max-height:calc(100% - 100px - var(--topo));overflow-y:auto;scrollbar-width:thin;scrollbar-color:#b9d3dc transparent;background:#fff;border-radius:22px;box-shadow:0 8px 30px #06324a33;padding:18px}
+#painel section{display:grid;gap:14px}
+.origem{display:grid;gap:4px;font-size:14px;font-weight:700;color:var(--suave)}
+select{width:100%;min-height:44px;font-size:16px;font-weight:700;color:var(--tinta);border:2px solid var(--linha);border-radius:12px;background:#fff;padding:0 10px}
+.onde{display:flex;gap:8px;align-items:end}
+.onde .origem{flex:1}
+.gps{flex:none;display:flex;align-items:center;gap:7px;padding:0 14px;border-radius:12px;color:#1a5fc0}
+.gps[aria-pressed=true]{background:#1a5fc0;color:#fff}
+.gps-txt button{min-height:44px;padding:0;color:var(--mar);font-weight:800;text-decoration:underline;text-underline-offset:3px}
+#chegou{justify-self:start;background:#e2f5e4;color:#14612a;font-weight:800;border-radius:10px;padding:4px 12px}
+#lugares{display:grid;gap:2px;margin:0 -8px}
+#s-lista .onde{order:1}#s-lista .gps-txt{order:2}#lugares{order:3}
+#lugares button{display:flex;align-items:center;gap:11px;padding:3px 8px;border-radius:14px;text-align:left;font-weight:800}
+#lugares button:hover{background:var(--areia)}
+#lugares i{font-style:normal;flex:none;width:32px;height:32px;border-radius:50%;background:var(--mar);color:#fff;display:grid;place-items:center;font-size:15px}
+.nota{font-size:13px;color:var(--suave);line-height:1.4}
+.foto{position:relative;margin:-18px -18px 0;aspect-ratio:16/10;background:#cfeaf2;overflow:hidden}
+.foto button{display:block;width:100%;height:100%;padding:0;cursor:zoom-in}
+.foto img{width:100%;height:100%;object-fit:cover;display:block}
+.legenda{display:flex;justify-content:space-between;align-items:center;gap:10px;margin-top:-6px}
+.legenda label{flex:none;color:var(--mar);font-weight:800;font-size:14px;cursor:pointer;min-height:44px;display:flex;align-items:center;text-decoration:underline;text-underline-offset:3px}
+.legenda input{position:absolute;opacity:0;width:1px;height:1px}
+.legenda:focus-within label{outline:3px solid var(--rota)}
+.linha{display:flex;gap:8px;flex-wrap:wrap}
+.linha .bt{flex:1 1 auto}
+.dist{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.dist strong{font:800 38px/1 "Baloo 2",sans-serif;color:var(--rota)}
+#dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin:0}
+#dados div{display:flex;flex-direction:column-reverse;justify-content:flex-end}
+#dados dd{margin:0;font:800 28px/1 "Baloo 2",sans-serif;color:var(--mar)}
+#dados dt{font-size:14px;line-height:1.3}
+a{color:var(--mar);font-weight:800}
+
+/* andando pela rota */
+#andar{position:fixed;left:50%;bottom:calc(20px + var(--base));transform:translateX(-50%);background:#fff;border-radius:26px;padding:8px 8px 8px 20px;display:flex;gap:14px;align-items:center;font-weight:800;box-shadow:0 8px 30px #06324a33;white-space:nowrap}
+
+#espera{position:fixed;inset:0;display:grid;place-content:center;text-align:center;gap:8px;padding:24px;background:#bfe8f5}
+#espera strong{font:800 30px/1.1 "Baloo 2",sans-serif}
+
+dialog{border:0;padding:0;color:var(--tinta);background:#fff;border-radius:22px;max-width:min(1080px,calc(100vw - 24px));max-height:calc(100dvh - 24px)}
+dialog::backdrop{background:#06324ab3}
+#grande{background:#000;border-radius:14px;overflow:hidden}
+#grande img{display:block;max-width:100%;max-height:calc(100dvh - 90px);margin:auto}
+#grande .bt{margin:8px;border-radius:14px}
+#impresso{width:1080px;overflow:auto}
+#impresso>div{padding:18px;display:grid;gap:14px}
+#cartaz{max-width:100%;max-height:max(300px,calc(100dvh - 190px));margin:auto;display:block;border-radius:8px;border:1px solid var(--linha)}
+.barra{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.barra .origem{flex:1 1 220px}
+
+@media(max-width:760px){
+  #painel{left:0;right:0;top:auto;bottom:0;width:auto;max-height:62%;border-radius:22px 22px 0 0;padding:16px 16px calc(14px + var(--base))}
+  #painel section{gap:10px}
+  h2{font-size:23px}
+  #s-lista .onde{order:4}
+  #s-lista .gps-txt{order:5}
+  #lugares{display:flex;overflow-x:auto;gap:8px;margin:0 -16px;padding:2px 16px 6px;scroll-snap-type:x proximity;scrollbar-width:none}
+  #lugares button{flex:none;background:#eaf4f7;padding:5px 15px 5px 6px;border-radius:24px;scroll-snap-align:start}
+  .foto{margin:-16px -16px 0;aspect-ratio:auto;height:clamp(150px,27vh,250px)}
+  .legenda{margin-top:-4px}
+  .origem{grid-template-columns:auto minmax(0,1fr);align-items:center;gap:10px}
+  .onde .origem{grid-template-columns:64px minmax(0,1fr);line-height:1.2}
+  .bt{padding:0 13px;font-size:14px}
+  #bt-cima{order:3}
+  #marca{padding:8px 13px 6px;border-radius:16px}
+  #marca h1{font-size:18px}
+  .pino b{width:29px;height:29px;font-size:14px}
+  .pino::after{top:27px;left:14px}
+  .pino span{font-size:13px}
+}
+@media(max-width:760px) and (max-height:560px){.foto{height:110px}}
+</style>
+</head>
+<body>
+<canvas id="mapa" aria-label="Mapa 3D do parque. Arraste para girar e use dois dedos para aproximar."></canvas>
+<div id="pinos"></div>
+
+<header id="topo">
+  <div id="marca"><h1>Aldeia Praia Park</h1><p>Mapa 3D de exemplo</p></div>
+  <div id="acoes">
+    <button class="bt" id="bt-cima">Ver tudo</button>
+    <button class="bt" id="bt-sobre">O parque</button>
+    <button class="bt" id="bt-impresso">Imprimir</button>
+  </div>
+</header>
+
+<main id="painel" aria-live="polite">
+  <section id="s-lista">
+    <h2>Aonde você quer ir?</h2>
+    <div id="lugares"></div>
+    <div class="onde"><label class="origem">Você está em <select id="origem"></select></label><button class="bt leve gps" aria-label="Usar minha localização" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>GPS</button></div>
+    <p class="nota gps-txt" hidden></p>
+  </section>
+
+  <section id="s-lugar" hidden>
+    <div class="foto"><button id="abre-foto" aria-label="Ampliar a foto"><img id="img" alt=""></button></div>
+    <div class="legenda"><p class="nota" id="credito"></p><label>Testar com foto<input type="file" id="arquivo" accept="image/*"></label></div>
+    <p id="chegou" hidden></p>
+    <h2 id="nome"></h2>
+    <p id="texto"></p>
+    <div class="linha"><button class="bt forte" id="bt-rota">Como chegar</button><button class="bt leve" id="bt-voltar">Outros lugares</button></div>
+  </section>
+
+  <section id="s-rota" hidden>
+    <h2 id="r-titulo"></h2>
+    <div class="dist"><strong id="r-min"></strong><span id="r-metros"></span></div>
+    <div class="onde"><label class="origem">Saindo de <select id="origem2"></select></label><button class="bt leve gps" aria-label="Usar minha localização" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>GPS</button></div>
+    <p class="nota gps-txt" hidden></p>
+    <div class="linha"><button class="bt forte" id="bt-andar">Andar pela rota</button><button class="bt leve" id="bt-fim">Fechar rota</button></div>
+  </section>
+
+  <section id="s-sobre" hidden>
+    <h2>O parque em números</h2>
+    <dl id="dados">
+      <div><dt>de água na piscina de ondas</dt><dd>2.400 m²</dd></div>
+      <div><dt>ou mais de areia branca</dt><dd>4.000 m²</dd></div>
+      <div><dt>quiosques na beira da areia</dt><dd>10</dd></div>
+      <div><dt>pistas no Surf Hill</dt><dd>6</dd></div>
+      <div><dt>de altura na torre (aproximado)</dt><dd>30 m</dd></div>
+      <div><dt>nos dias em que o parque abre</dt><dd>9h às 18h</dd></div>
+    </dl>
+    <p>BR-020, km 2,2, distrito de Rosário, Correntina, Bahia.</p>
+    <p class="nota">Dados do <a href="https://aldeiapraiapark.com.br/o-parque/" target="_blank" rel="noopener">site do parque</a>. Posições medidas pela vista de satélite.</p>
+    <button class="bt leve" id="bt-sobre-fim">Voltar aos lugares</button>
+  </section>
+</main>
+
+<div id="andar" hidden><span id="a-texto"></span><button class="bt forte" id="bt-parar">Parar</button></div>
+
+<dialog id="grande"><img id="img-grande" alt=""><button class="bt" id="fecha-foto">Fechar foto</button></dialog>
+
+<dialog id="impresso" aria-label="Mapa para imprimir"><div>
+  <div class="barra">
+    <label class="origem">Onde este cartaz vai ficar <select id="ponto"></select></label>
+    <button class="bt forte" id="bt-baixar" hidden>Baixar imagem</button>
+    <button class="bt leve" id="fecha-impresso">Fechar</button>
+  </div>
+  <canvas id="cartaz" aria-label="Cartaz do mapa com lista de lugares e QR Code"></canvas>
+  <p class="nota">Cada ponto do parque ganha o seu QR Code, e o mapa abre sabendo onde a pessoa está.</p>
+</div></dialog>
+
+<div id="espera"><strong>Montando o parque</strong><p id="aviso">A maquete abre em alguns segundos.</p></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/three.js/r128/three.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/three@0.128.0/examples/js/controls/OrbitControls.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/qrcode-generator/1.4.4/qrcode.min.js"></script>
+<script src="cena.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
