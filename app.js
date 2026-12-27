@@ -3,8 +3,8 @@
   /* Endereço que vai dentro do QR Code. Vazio: usa o endereço onde o mapa estiver no ar. */
   const ENDERECO = '';
 
-  /* WhatsApp do contato comercial, só números e com DDD, por exemplo '77999990000'. Vazio: a plaquinha não aparece. */
-  const WHATSAPP = '';
+  /* Contato comercial. zap: número como o WhatsApp cadastrou, com 55 e DDD. Com null, a plaquinha não aparece. */
+  const CONTATO = { nome: 'Bel Bomfim', numero: '(77) 99940-7313', zap: '557799407313' };
 
   /* No link de exemplo o navegador bloqueia o GPS, e o mapa oferece uma demonstração no lugar. */
   const EXEMPLO = ENDERECO.includes('claude.ai') && window.self !== window.top;
@@ -87,9 +87,9 @@
   for (const i of ['origem', 'origem2']) $(i).innerHTML = '<option value="gps">Minha localização</option>' + opcoes;
   $('lugares').innerHTML = LUGARES.map((l, i) => `<button data-id="${l.id}"><i>${i + 1}</i>${l.nome}</button>`).join('');
   $('pinos').innerHTML = LUGARES.map((l, i) => `<button class="pino" data-id="${l.id}" aria-label="${l.nome}"><b>${i + 1}</b><span>${l.nome}</span></button>`).join('') + ZONAS.map(z => `<span class="zona${z.obra ? ' obra' : ''}">${z.nome}</span>`).join('') + '<i id="eu" hidden></i>'
-    + (WHATSAPP && `<a id="ajuda" href="https://wa.me/55${WHATSAPP}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2a14 14 0 0 0-12 21.2L2.2 30l7-1.8A14 14 0 1 0 16 2z" fill="#1faa53"/><path d="M11.6 9.2c-.3-.7-.6-.7-.9-.7h-.8c-.3 0-.7.1-1.1.5-.4.4-1.4 1.4-1.4 3.4s1.5 4 1.7 4.2c.2.3 2.9 4.6 7.1 6.2 3.5 1.4 4.2 1.1 5 1 .8-.1 2.4-1 2.8-1.9.3-1 .3-1.8.2-1.9-.1-.2-.4-.3-.8-.5l-2.8-1.4c-.4-.1-.7-.2-1 .2l-1.3 1.6c-.2.3-.5.3-.9.1-.4-.2-1.7-.6-3.300-2-1.200-1.100-2-2.400-2.300-2.800-.2-.4 0-.6.2-.8l.6-.7c.2-.2.300-.4.400-.7.100-.3 0-.5 0-.7z" fill="#fff"/></svg><span><b>Precisa de ajuda?</b>Contato comercial<br>${WHATSAPP.replace(/^(\d\d)(\d+)(\d{4})$/, '($1) $2-$3')}</span></a>`);
+    + (CONTATO ? `<a id="ajuda" href="https://wa.me/${CONTATO.zap}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2a14 14 0 0 0-12 21.2L2.2 30l7-1.8A14 14 0 1 0 16 2z" fill="#1faa53"/><path d="M11.6 9.2c-.3-.7-.6-.7-.9-.7h-.8c-.3 0-.7.1-1.1.5-.4.4-1.4 1.4-1.4 3.4s1.5 4 1.7 4.2c.2.3 2.9 4.6 7.1 6.2 3.5 1.4 4.2 1.1 5 1 .8-.1 2.4-1 2.8-1.9.3-1 .3-1.8.2-1.9-.1-.2-.4-.3-.8-.5l-2.8-1.4c-.4-.1-.7-.2-1 .2l-1.3 1.6c-.2.3-.5.3-.9.1-.4-.2-1.7-.6-3.300-2-1.200-1.100-2-2.400-2.300-2.800-.2-.4 0-.6.2-.8l.6-.7c.2-.2.300-.4.400-.7.100-.3 0-.5 0-.7z" fill="#fff"/></svg><span><b>Precisa de ajuda?</b>Contato comercial<br>${CONTATO.nome}<br>${CONTATO.numero}</span></a>` : '');
 
-  if (WHATSAPP) { $('contato').hidden = false; $('contato').href = $('ajuda').href; $('contato').textContent = 'Precisa de ajuda? ' + $('ajuda').innerText.split('\n').pop(); }
+  if (CONTATO) { $('contato').hidden = false; $('contato').href = $('ajuda').href; $('contato').innerHTML = `Contato comercial: ${CONTATO.nome}<br>WhatsApp ${CONTATO.numero}`; }
 
   const falhou = () => { $('aviso').textContent = 'Este aparelho não conseguiu abrir o 3D. Tente atualizar o navegador.'; };
 
