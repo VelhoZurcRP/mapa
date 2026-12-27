@@ -31,7 +31,9 @@ button{cursor:pointer;border:0;background:none;min-height:44px}
 .pino.mini span{display:none}
 .pino.on b{background:var(--sol);color:var(--tinta)}
 .pino.aqui b{background:var(--rota);color:#fff}
-.quieto .pino{display:none}
+.quieto .pino,.quieto .zona{display:none}
+.zona{position:absolute;left:0;top:0;white-space:nowrap;background:#5b6f78;color:#fff;border-radius:8px;padding:3px 11px;font-weight:800;font-size:13px;will-change:transform}
+.zona.obra{background:#b8480a}
 #eu{position:absolute;left:-12px;top:-12px;width:24px;height:24px;border-radius:50%;background:#1a73e8;border:4px solid #fff;box-shadow:0 2px 8px #06324a88}
 #eu::before{content:"";position:absolute;inset:-4px;border-radius:50%;background:#1a73e8;z-index:-1;animation:pulso 2s ease-out infinite}
 @keyframes pulso{from{transform:scale(1);opacity:.55}to{transform:scale(2.6);opacity:0}}
@@ -76,6 +78,7 @@ select{width:100%;min-height:44px;font-size:16px;font-weight:700;color:var(--tin
 .legenda:focus-within label{outline:3px solid var(--rota)}
 .linha{display:flex;gap:8px;flex-wrap:wrap}
 .linha .bt{flex:1 1 auto}
+#portas .bt[aria-pressed=true]{background:var(--mar);color:#fff}
 .dist{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
 .dist strong{font:800 38px/1 "Baloo 2",sans-serif;color:var(--rota)}
 #dados{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px 12px;margin:0}
@@ -156,6 +159,7 @@ dialog::backdrop{background:#06324ab3}
 
   <section id="s-rota" hidden>
     <h2 id="r-titulo"></h2>
+    <div class="linha" id="portas" hidden></div>
     <div class="dist"><strong id="r-min"></strong><span id="r-metros"></span></div>
     <div class="onde"><label class="origem">Saindo de <select id="origem2"></select></label><button class="bt leve gps" aria-label="Usar minha localização" aria-pressed="false"><svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="12" cy="12" r="2.4" fill="currentColor"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/></svg>GPS</button></div>
     <p class="nota gps-txt" hidden></p>

@@ -36,7 +36,13 @@ window.criarParque = function (THREE, leve, maxTex, caminhos) {
   const PISC_SURF = lista(B, '815,490 888,464 940,595 865,625');
   const DECK_SURF = lista(B, '792,470 885,438 955,600 838,648');
   const TERRENO = lista(A, '545,282 655,243 905,147 1055,590 545,785 500,770 432,640 335,420 330,350 400,318');
-  const VISITA = lista(A, '655,243 690,310 715,322 712,395 735,455 800,482 790,535 860,560 1015,552 1050,592 822,678 800,620 712,638 672,598 628,626 592,598 575,560 520,512 478,522 500,600 440,640 335,420 330,350 400,318 545,282');
+  /* limites riscados pelo dono do parque: ao norte fica a obra, ao sul a área de funcionários */
+  const metros = s => lista((x, z) => [x, z], s);
+  const BORDA_N = metros('3.9,-103.6 9.1,-94.8 17,-85.8 25.3,-78.3 32.7,-68.2 37.7,-58.1 38.3,-45.7 38.8,-34.5 42.4,-22.1 47.4,-9.8 56.4,.3 65.4,5.5 76.6,7.1 85.6,12.3 91.9,15.6 88.3,23.9 84.5,30.7 81.6,39.7 90.1,41.9 99.1,44.2 109.2,46.9 132.9,47.5 157.6,46 172.2,44.2 182.4,36.3 187.8,32.3');
+  const BORDA_S = metros('81.1,111.8 75.5,97 71.7,83.5 65.4,86.9 56.4,93.6 46.2,97.7 33.8,94.8 14.7,89.1 9.1,92.5 .1,97 -19,93.2 -25.8,84.6 -31.4,72.3 -34.8,59.9 -40.4,46.4 -49.4,36.3 -58.4,32.9 -76.4,32.5 -89.9,32.3 -95,30.9 -106.2,32.8 -112,36.4 -117,44 -119.5,52 -119.5,59.9 -115.3,69.6 -105.8,91.1');
+  const OBRA = [...BORDA_N, TERRENO[2]], EQUIPE = [...BORDA_S, TERRENO[5], TERRENO[4]];
+  /* distância de um ponto até a beira do caminho mais perto; cada caminho é [de, até, largura] */
+  const folga = ([x, z]) => Math.min(...caminhos.map(([a, b, larg]) => { const dx = b[0] - a[0], dz = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k) - (larg || 3.4) / 2; }));
   const COQUEIRAL1 = lista(C, '400,805 545,862 640,822 560,885 402,915');
   const COQUEIRAL2 = lista(B, '285,235 300,330 345,405 320,400 270,380 222,300');
   const JARDIM_O = lista(C, '118,500 235,478 250,540 235,620 190,690 118,692');
@@ -79,26 +85,26 @@ window.criarParque = function (THREE, leve, maxTex, caminhos) {
   via([A(280, 412), A(400, 318), A(545, 262), A(655, 222), A(910, 122)], 9, '#e6c796');
   area(PATIO, '#a5a19b', false, '#b9b3a8', 1.5);
   pontos(1500, ['rgba(255,255,255,.12)', 'rgba(90,86,80,.14)'], .4, 1.6, PATIO);
-  area(TERRENO, '#bcc873');
-  pontos(1500, ['rgba(170,150,80,.25)', 'rgba(150,175,85,.35)', 'rgba(225,205,140,.3)'], .6, 2.4, TERRENO);
+  area(TERRENO, GRAMA);
+  pontos(4200, ['rgba(120,170,70,.35)', 'rgba(170,205,105,.4)', 'rgba(105,155,65,.25)'], .3, 1.5, TERRENO);
+  area(OBRA, '#dcb581');
+  pontos(2200, ['rgba(170,120,65,.22)', 'rgba(245,220,170,.4)', 'rgba(196,150,95,.3)'], .5, 2.6, OBRA);
+  g.save(); traco(OBRA); g.clip(); for (let x = -160; x < 260; x += 11) via([[x, 80], [x + 240, -160]], 3.4, 'rgba(255,244,214,.3)'); g.restore();
+  area(EQUIPE, '#c9c9a0');
+  pontos(1500, ['rgba(150,150,105,.25)', 'rgba(225,222,185,.4)'], .5, 2.2, EQUIPE);
   via([A(660, 247), A(903, 155), A(1048, 588), A(545, 777), A(505, 755), A(478, 690)], 5, '#a9a49b');
-  area(VISITA, GRAMA);
-  pontos(3400, ['rgba(120,170,70,.35)', 'rgba(170,205,105,.4)', 'rgba(105,155,65,.25)'], .3, 1.5, VISITA);
   via(RUA, 7.5, '#d9c9ae');
   /* praça de pedra entre a entrada e a praia */
   area(lista(C, '250,478 330,520 430,572 590,602 712,556 800,512 920,482 1010,520 900,520 800,590 745,680 700,790 690,900 720,1000 660,960 640,820 560,850 400,770 395,960 345,960 240,900 150,700 210,700 245,620 250,540'), PEDRA);
   pontos(5200, ['rgba(205,170,130,.35)', 'rgba(255,246,228,.5)', 'rgba(215,160,135,.28)'], .35, 1.05, lista(C, '250,478 430,572 590,602 712,556 920,482 800,590 700,790 640,820 560,850 400,770 395,960 240,900 150,700 245,620'));
   via([A(440, 640), A(420, 560), A(478, 520), A(520, 505)], 7, '#a9a49b');
   for (const [p, c] of [[ILHA, '#7fb54c'], [COQUEIRAL1, '#79b04a'], [COQUEIRAL2, '#79b04a'], [JARDIM_O, '#7fb54c'], [JARDIM_SO, '#7fb54c']]) area(p, c, true, '#c79f74', .9);
-  via([C(748, 580), C(712, 680), C(678, 786)], 5, '#7fb54c');
-  /* passagem entre as lojas e calçada do restaurante até o banheiro da praia */
-  via([[-89, -17.5], [-76, -9.5], [-58, -1.8], [-46.5, -2]], 5.6, PEDRA);
-  via([[-34.5, -42], [-21, -51.5], [2, -58.5], [21, -58]], 6, PEDRA); via([[-21, -51.5], [-16.5, -62]], 6, PEDRA);
-  /* caminhos do lado da praia até o Surf Hill */
-  const trilha = lista(B, '470,385 503,430 508,470 535,505 600,555 660,548 735,515 775,470 800,440 860,412 920,430 1185,420');
-  via(trilha, 7, '#d8bd96'); via(trilha, 5.8, PEDRA);
+  via([C(736, 580), C(700, 680), C(666, 786)], 3.6, '#7fb54c');
+  /* caminhos por onde as pessoas andam; os que passam na rua não são pintados */
+  for (const [mais, c] of [[1.1, '#cfae80'], [0, '#f3e4cb']]) for (const [a, b, larg] of caminhos) if (larg) via([a, b], larg + mais, c);
   area(AREIA, '#fbf0d9', false, '#efd9b2', 1.4);
   pontos(2600, ['rgba(232,207,165,.4)', 'rgba(255,255,255,.7)'], .25, .8, AREIA);
+  g.save(); traco(AREIA); g.clip(); for (const [a, b] of caminhos) via([a, b], 2.6, '#efdcb4'); g.restore();
   area(PISCINA, '#e9dcbd', false, '#f7ead0', 3);
   area(KIDS, '#d9f2ea', true, '#d9bb8f', 5);
   area(DECK_SURF, '#f1e6d2', false, '#d9c19b', .8);
@@ -201,8 +207,8 @@ window.criarParque = function (THREE, leve, maxTex, caminhos) {
     for (let x = -w / 2; x <= w / 2; x += .75) caixa(.36, .16, d + .5, '#7c5539', x, 2.7, 0);
     caixa(1.9, .32, .7, '#ffffff', -w / 5, .15, 0); caixa(1.9, .32, .7, '#ffffff', w / 5, .15, .4);
   };
-  for (let a = -76; a <= -10; a += 6.6) if (Math.abs(a + 40) > 3) em(...arco(a, 47.5), 90 - a, () => pergola(4.8, 3.2));
-  for (let a = 9; a <= 38; a += 6.4) em(...arco(a, 49), 90 - a, () => pergola(4.8, 3.2));
+  for (let a = -76; a <= -10; a += 6.6) if (Math.abs(a + 40) > 3 && folga(arco(a, 47.5)) > 1.3) em(...arco(a, 47.5), 90 - a, () => pergola(4.8, 3.2));
+  for (let a = 9; a <= 38; a += 6.4) if (folga(arco(a, 49)) > 1.9) em(...arco(a, 49), 90 - a, () => pergola(4.8, 3.2));
   for (const [x, z, a] of [[-18, 20, 80], [-12, -12, 60], [3.4, -30, 30]]) em(x, z, a, () => pergola(6, 4));
 
   /* muro das ondas */
@@ -269,7 +275,7 @@ window.criarParque = function (THREE, leve, maxTex, caminhos) {
   /* estacionamento com as placas solares por cima das vagas */
   const carros = [];
   const FILEIRAS = [[322, 649], [331, 673], [339, 697], [347, 722], [356, 746], [365, 770]].map(p => A(...p));
-  const estacionar = ([cx, cz], de, ate, chance) => { const a = -19.5 * Math.PI / 180; for (let x = de; x <= ate; x += 2.9) if (rnd() < chance) carros.push({ x: cx + x * Math.cos(a), z: cz + x * Math.sin(a), r: -a, c: um(['#ffffff', '#e8e8e8', '#c9ced2', '#35495c', '#c8372d', '#2a6fb5', '#2b2f33', '#e3b23c']) }); };
+  const estacionar = ([cx, cz], de, ate, chance) => { const a = -19.5 * Math.PI / 180; for (let x = de; x <= ate; x += 2.9) if (rnd() < chance && folga([cx + x * Math.cos(a), cz + x * Math.sin(a)]) > 1.2) carros.push({ x: cx + x * Math.cos(a), z: cz + x * Math.sin(a), r: -a, c: um(['#ffffff', '#e8e8e8', '#c9ced2', '#35495c', '#c8372d', '#2a6fb5', '#2b2f33', '#e3b23c']) }); };
   FILEIRAS.forEach((p, i) => {
     em(...p, -19.5, () => {
       add(new THREE.BoxGeometry(61, .2, 5.4), '#27405f', 0, 3.3, 0, .16);
@@ -280,6 +286,10 @@ window.criarParque = function (THREE, leve, maxTex, caminhos) {
   estacionar(A(300, 588), -26, 32, .55); estacionar(A(292, 560), -26, 32, .35);
   /* cerca do terreno */
   TERRENO.forEach((p, i) => { const q = TERRENO[(i + 1) % TERRENO.length], n = Math.max(1, Math.round(Math.hypot(q[0] - p[0], q[1] - p[1]) / 7)); if (i > 5 && i < 9) return; for (let k = 0; k < n; k++) { const a = k / n, b = (k + 1) / n, f = t => [p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t], [x1, z1] = f(a), [x2, z2] = f(b); tubo(.12, .12, 2, '#8c6d50', x1, 0, z1, 5); viga([x1, 1.7, z1], [x2, 1.7, z2], .06, '#a98a68'); viga([x1, .9, z1], [x2, .9, z2], .06, '#a98a68'); } });
+  /* tapume listrado na beira da obra e grade simples na área de funcionários */
+  const barreira = (pts, passo, fn) => pts.slice(1).forEach((q, i) => { const p = pts[i], L = Math.hypot(q[0] - p[0], q[1] - p[1]), n = Math.max(1, Math.round(L / passo)); for (let k = 0; k < n; k++) { const t = (k + .5) / n; em(p[0] + (q[0] - p[0]) * t, p[1] + (q[1] - p[1]) * t, Math.atan2(q[1] - p[1], q[0] - p[0]) * 180 / Math.PI, () => fn(L / n, k + i)); } });
+  barreira(BORDA_N, 2.6, (c, k) => { tubo(.1, .1, 1.9, '#7a5237', -c / 2, 0, 0, 5); caixa(c, .6, .12, k % 2 ? '#ffffff' : '#f0701a', 0, 1.15); caixa(c, .6, .12, k % 2 ? '#f0701a' : '#ffffff', 0, .35); });
+  barreira(BORDA_S, 3.4, c => { tubo(.1, .1, 1.7, '#5b6f78', -c / 2, 0, 0, 5); caixa(c, .16, .1, '#8aa0aa', 0, 1.45); caixa(c, .16, .1, '#8aa0aa', 0, .85); caixa(c, .16, .1, '#8aa0aa', 0, .3); });
 
   const scene = new THREE.Scene();
   const geoPecas = new THREE.BufferGeometry();
@@ -307,14 +317,17 @@ window.criarParque = function (THREE, leve, maxTex, caminhos) {
   const copa = malha(folhas); copa.translate(0, 6.3, 0); copa.computeVertexNormals();
   const tronco = new THREE.CylinderGeometry(.15, .27, 6.5, 6); tronco.translate(0, 3.25, 0);
   /* nada de coqueiro ou moita em cima dos caminhos */
-  const livre = ([x, z]) => caminhos.every(([a, b]) => { const dx = b[0] - a[0], dz = b[1] - a[1], k = Math.max(0, Math.min(1, ((x - a[0]) * dx + (z - a[1]) * dz) / (dx * dx + dz * dz))); return Math.hypot(x - a[0] - dx * k, z - a[1] - dz * k) > 3.6; });
+  const livre = p => folga(p) > 1.9;
   const palmas = [
     ...espalhar(COQUEIRAL1, 26, 3.1), ...espalhar(COQUEIRAL2, 26, 3.1),
     ...espalhar(JARDIM_O, 10, 5), ...espalhar(JARDIM_SO, 9, 4.2),
-    ...lista(C, '748,578 738,602 730,628 722,652 715,676 708,700 700,722 692,745 684,768 676,790 770,492 800,486 830,478 862,470 892,462 485,622 520,612 610,616 642,640 648,690 640,745 450,715 500,735 395,650 412,620 360,745 350,700'),
+    ...lista(C, '770,492 800,486 830,478 862,470 892,462 485,622 520,612 610,616 642,640 648,690 640,745 450,715 500,735 395,650 412,620 360,745 350,700'),
     ...lista(B, '437,236 441,244 500,128 508,135 800,480 830,455 868,440 812,600 822,628 836,642 545,430 560,520 575,540 700,540 760,478 375,520 398,545 440,552 480,535 505,512 352,470 350,430 590,350 640,370 520,362'),
     ...lista(A, '432,340 445,372 690,300 698,312')
-  ].filter(livre).map(([x, z]) => ({ x, z, r: rnd() * 6.3, s: Array(3).fill(entre(.72, 1.12)) }));
+  ].filter(livre)
+    /* cerca viva de coqueiros ao lado do caminho dos quiosques */
+    .concat(lista(C, '736,578 726,602 718,628 710,652 703,676 696,700 688,722 680,745 672,768 664,790').filter(p => folga(p) > .4))
+    .map(([x, z]) => ({ x, z, r: rnd() * 6.3, s: Array(3).fill(entre(.72, 1.12)) }));
   repetir(copa, fosco('#4f9f3d', THREE.DoubleSide), palmas); repetir(tronco, fosco('#a98560'), palmas);
 
   const moita = new THREE.IcosahedronGeometry(1, 0);
@@ -339,7 +352,7 @@ window.criarParque = function (THREE, leve, maxTex, caminhos) {
   /* guarda-sóis, espreguiçadeiras e gente */
   const sois = [], cadeiras = [], corpos = [], cabecas = [];
   for (let a = -66; a <= 42; a += 9) if (Math.abs(a) > 9 && a !== 24) {
-    const [x, z] = arco(a + entre(-2, 2), 37 + entre(-2, 2)); sois.push({ x, z, r: rnd() });
+    const [x, z] = arco(a + entre(-2, 2), 37 + entre(-2, 2)); if (folga([x, z]) < 1) continue; sois.push({ x, z, r: rnd() });
     for (const k of [-1.4, 1.4]) cadeiras.push({ x: x + 1.2, z: z + k, y: .32, r: entre(-.3, .3) });
   }
   lista(B, '806,505 812,525 806,560 818,585 830,610').forEach(([x, z]) => cadeiras.push({ x, z, y: .32, r: .35 }));

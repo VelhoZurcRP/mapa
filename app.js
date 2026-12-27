@@ -10,6 +10,7 @@
   const paraMetros = (lat, lon) => [(lon + 46.171858) * 108068, (-13.926255 - lat) * 110640];
 
   /* pino: [x, altura, z] · de/para: de onde a foto é tirada e para onde ela olha · perto: distância da câmera
+     no: ponto do caminho onde o lugar fica; com vários, a rota vai para o mais perto · portas: a pessoa escolhe para qual quer ir
      foto: caminho da foto real quando existir, por exemplo 'fotos/entrada.jpg' */
   const LUGARES = [
     { id: 'entrada', nome: 'Entrada', art: 'a', no: 'entrada', pino: [-106.8, 11, -25.3], de: [-126.5, 2.3, -36], para: [-107, 4, -25.5], perto: 58, foto: '', texto: 'Por aqui você entra no parque. A bilheteria fica logo ao lado.' },
@@ -18,27 +19,61 @@
     { id: 'lojas', nome: 'Lojas', art: 'as', no: 'lojas', pino: [-62, 4, -4], de: [-88, 2.8, -16.8], para: [-66, 2.4, -6], perto: 62, fov: 60, foto: '', texto: 'São duas construções no caminho da praia, com moda praia, acessórios, protetor solar e brinquedos.' },
     { id: 'vestiario', nome: 'Vestiário', art: 'o', no: 'vestiario', pino: [-67.5, 12, -63], de: [-71, 2.7, -32], para: [-68.5, 4.2, -60], perto: 74, foto: '', texto: 'Espaço para tomar banho e trocar de roupa.' },
     { id: 'restaurantes', nome: 'Restaurante', art: 'o', no: 'restaurante', pino: [-19.3, 18, -77.2], de: [-13, 3, -48], para: [-17, 4.4, -74], perto: 84, fov: 58, foto: '', texto: 'Área coberta para almoçar, na parte de cima do parque.' },
-    { id: 'quiosques', nome: 'Quiosques', art: 'os', no: 'quiosques', pino: [-36.6, 8.6, 8.2], de: [-13, 2.3, 7], para: [-37, 2.9, 8], perto: 52, foto: '', texto: '10 quiosques com pratos, petiscos e bebidas, de frente para a praia.' },
+    { id: 'quiosques', nome: 'Quiosques', art: 'os', no: ['quiosques', 'quiosquenorte', 'quiosquesul'], pino: [-36.6, 8.6, 8.2], de: [-13, 2.3, 7], para: [-37, 2.9, 8], perto: 52, foto: '', texto: '10 quiosques com pratos, petiscos e bebidas, de frente para a praia.' },
     { id: 'banheiro-praia', nome: 'Banheiro da praia', art: 'o', no: 'banheiropraia', pino: [28.5, 6.5, -56], de: [11, 2.4, -47], para: [27, 2, -56], perto: 44, foto: '', texto: 'Fica ao lado do último quiosque, na ponta da praia.' },
-    { id: 'piscina-de-ondas', nome: 'Piscina de Ondas', art: 'a', no: 'ondas', pino: [34, 5, 4], de: [-13.5, 3.1, 18.5], para: [40, .6, 9], perto: 96, foto: '', texto: 'Praia de areia branca e ondas para a família toda. São 2.400 m² de água.' },
+    { id: 'piscina-de-ondas', nome: 'Piscina de Ondas', art: 'a', no: ['ondas', 'ondasnorte', 'ondassul'], pino: [34, 5, 4], de: [-13.5, 3.1, 18.5], para: [40, .6, 9], perto: 96, foto: '', texto: 'Praia de areia branca e ondas para a família toda. São 2.400 m² de água, e dá para entrar por toda a beirada.' },
     { id: 'kids', nome: 'Kids', art: 'o', no: 'kids', pino: [-9, 11.5, 63], de: [8, 2.6, 41], para: [-8.5, 5, 62], perto: 52, foto: '', texto: 'Parque aquático infantil, com escorregadores, mini toboáguas e túneis de água.' },
     { id: 'banheiro-kids', nome: 'Banheiro do Kids', art: 'o', no: 'banheirokids', pino: [17, 12, 49.4], de: [1, 2.4, 45], para: [16, 1.9, 49.6], perto: 44, foto: '', texto: 'Fica bem ao lado do parque aquático infantil.' },
     { id: 'quadra', nome: 'Quadra de Areia', art: 'a', no: 'quadra', pino: [44.7, 6, 67], de: [26, 3.4, 88], para: [45, 1.4, 67], perto: 50, foto: '', texto: 'Quadras cercadas para futevôlei, beach tênis e vôlei de praia.' },
-    { id: 'surf-hill', nome: 'Surf Hill', art: 'o', no: 'surf', pino: [132, 9, 77], de: [84, 3, 91], para: [150, 10.5, 71], perto: 138, fov: 38, foto: '', texto: 'Seis pistas saem de uma plataforma de 14,17 m e terminam numa piscina tranquila.' },
+    { id: 'surf-hill', nome: 'Surf Hill', art: 'o', no: 'piscinasurf', portas: [{ nome: 'Entrada', no: 'piscinasurf', ate: 'o Surf Hill' }, { nome: 'Subida da torre', no: 'surf', ate: 'a torre do Surf Hill' }], pino: [132, 9, 77], de: [84, 3, 91], para: [150, 10.5, 71], perto: 138, fov: 38, foto: '', texto: 'Seis pistas saem de uma plataforma de 14,17 m e terminam numa piscina tranquila.' },
     { id: 'estacionamento', nome: 'Energia solar / Estacionamento', ate: 'o estacionamento', no: 'estacionamento', pino: [-152, 7, 104], de: [-124, 7, 177], para: [-146, 2.4, 128], perto: 92, fov: 56, foto: '', texto: 'Pátio para deixar o carro, com as placas solares que geram energia para o parque.' }
   ];
 
-  /* caminhos do parque: pontos e ligações */
+  /* caminhos do parque, tirados dos riscos vermelhos que o dono fez sobre a planta */
   const NOS = {
-    entrada: [-122, -33], cascata: [-122.5, -38], bilheteria: [-122.5, -15], portico: [-106.8, -25.3], praca: [-89, -17.5], praca2: [-85.5, -36], alto: [-65, -39], vestiario: [-64.5, -47.5],
-    lojas: [-76, -9.5], passeio: [-58, -1.8], curva: [-46.5, -31], coqueiros: [-46.5, -2], canto: [-34.5, -42], calcada: [-21, -51.5], restaurante: [-16.8, -61], norte: [2, -58.5], banheiropraia: [21, -56.5],
-    passagem: [-36, .8], quiosques: [-24, 9], ondas: [-19, 3], areia1: [-17.5, -18.5], areia2: [-2, -35], areia3: [12.5, -42], praia: [-11, 31], ponte: [0, 44], banheirokids: [11.5, 50],
-    acesso: [-130, -17.8], calcada1: [-142, -17.6], rua1: [-145, -6.9], rua2: [-131.3, 32.3], rua3: [-120.5, 61.7], estacionamento: [-131, 78],
-    kids: [9, 57], volta: [14.5, 69], quadra: [32, 85.5], reta: [65.5, 76], sobe: [77, 63], surf: [81, 80]
+    rua: [-133.8, -66], cascata: [-118.9, -39.9], entrada: [-120.3, -29.6], calcada: [-136.7, -18.3], esquina: [-151.1, -16.1], patio: [-163, 11.6], estacionamento: [-132.2, 106], bilheteria: [-123.1, -6.2],
+    praca: [-95.8, -16.5], praca2: [-91.7, -23.9], alto: [-64.7, -41.3], vestiario: [-65.2, -51], canto: [-44.9, -22.1], encontro: [-43.5, 5.1], calcadao: [-26.9, -48.9], calcadao2: [-23.3, -45.7], restaurante: [-17.2, -63.3],
+    norte: [22.2, -56.3], banheiropraia: [24.8, -55.4], areianorte: [23.7, -46.2], areianorte2: [19.5, -36.5], pontadapraia: [33, -44.4], quiosquenorte: [9.1, -47.8], quiosques: [-30.9, 2.8], quiosquesul: [-29.4, 46],
+    areiameio: [11.8, -29.6], beira: [-8.2, -9.8], areiasul: [-15.2, 15.6], areiasul2: [-12.3, 26.2], ondasnorte: [16.3, -23.7], ondas: [1.9, -3.7], ondassul: [-3.5, 26.2], saida: [-7.5, 36.8],
+    coqueiral: [-50.3, 8.7], lojas: [-69.2, -8.4], desvio: [6, 51.4], banheirokids: [11.6, 50.2], kids: [8.4, 57.9], beiraquadra: [33, 84.2], quadra: [34.8, 73.4], beirasurf: [72.6, 70.2], piscinasurf: [86.9, 84.6], surf: [170.2, 54.3]
   };
-  const LIGA = ('entrada-cascata entrada-bilheteria entrada-portico portico-praca praca-praca2 praca2-alto alto-vestiario alto-curva curva-coqueiros praca-lojas lojas-passeio passeio-coqueiros curva-canto canto-calcada calcada-restaurante calcada-norte norte-banheiropraia '
-    + 'coqueiros-passagem passagem-ondas passagem-quiosques quiosques-ondas ondas-areia1 areia1-areia2 areia2-areia3 areia3-banheiropraia quiosques-praia ondas-praia praia-ponte ponte-banheirokids banheirokids-kids kids-volta volta-quadra quadra-reta reta-sobe sobe-surf bilheteria-acesso acesso-calcada1 calcada1-rua1 rua1-rua2 rua2-rua3 rua3-estacionamento')
-    .split(' ').map(s => s.split('-'));
+  /* cada linha: largura do piso (0 = na rua, sem pintar) e os pontos por onde passa, pelo nome ou em metros */
+  const LIGA = [];
+  [
+    [3.4, 'rua -126.8,-58.3 -121.4,-51.4 cascata entrada'],
+    [3.4, 'entrada -126.8,-25.5 -132.6,-19.9 calcada esquina'],
+    [0, 'esquina -157.4,-4.2 patio'],
+    [0, 'esquina -147.9,-4.8 -143,8.4 -138.9,26.4 -135.1,43.3 -130.8,56.5 -127.9,66.7 -126.8,84.6 -128.4,97 estacionamento'],
+    [3.4, 'calcada -129.5,-11.8 bilheteria'],
+    [4.4, 'entrada -111.7,-27.3 -102.5,-21.5 praca'],
+    [3.4, 'praca praca2 -86.1,-33.8 -84.7,-39.9 -76.4,-38.3 -68.5,-36.8 alto'],
+    [3.4, 'alto vestiario'],
+    [3.4, 'alto -57.5,-36.3 -51,-32.5 canto'],
+    [3.4, 'canto -47.2,-9.8 -46,-2.6 encontro'],
+    [3.4, 'canto -38.8,-35.4 -34.1,-46.2 calcadao calcadao2'],
+    [4.4, 'calcadao2 -20.8,-52.9 -18.8,-58.3 restaurante'],
+    [3.4, 'calcadao2 -31.5,-28.2 -37.9,-12.7 -41.3,-1.2 encontro'],
+    [4.4, 'calcadao2 -15.4,-50.7 -4.2,-55 6.8,-59.5 15.8,-57.7 norte banheiropraia'],
+    [3.4, 'norte areianorte areianorte2'],
+    [3.4, 'areianorte quiosquenorte -5.5,-41.3 -19,-28.7 -27.3,-14.5 quiosques'],
+    [3.4, 'pontadapraia 26,-40.8 areianorte2 areiameio 4.4,-23.3 -3.5,-14.5 beira -12.5,1.5 -14.5,9.3 areiasul'],
+    [3.4, 'beira ondas'],
+    [3.4, 'areiameio ondasnorte'],
+    [3.4, 'areiasul2 ondassul'],
+    [4.4, 'encontro quiosques -23.8,11.1 areiasul areiasul2 saida'],
+    [4.4, 'praca2 -84.8,-16.9 lojas -57.5,-2.1 coqueiral'],
+    [3.4, 'praca -101.6,-5.3 -104.3,6 -101.8,15.6 -96.9,21.9 -83.2,28.4 -70.8,24.8 -60.7,16.1 coqueiral encontro'],
+    [3.4, 'coqueiral -44.7,14 -40.6,23.9 -35.4,36.1 quiosquesul -21.3,46.9 -13.8,39.2 saida'],
+    [6.4, 'saida .6,43 desvio kids 19.7,72.9 beiraquadra 40.6,88.5 52.5,82.4 beirasurf 79.3,59 94.6,51.6 105.6,53.6 119.4,55.6 144.1,56.3 surf'],
+    [3.4, 'beiraquadra 33.6,77.9 quadra'],
+    [3.4, 'beirasurf 80.9,75 piscinasurf'],
+    [3.4, 'desvio banheirokids']
+  ].forEach(([larg, linha], i) => linha.split(' ').reduce((antes, p, j) => {
+    const k = p.includes(',') ? 'p' + i + '_' + j : p; if (k !== p) NOS[k] = p.split(',').map(Number);
+    if (antes) LIGA.push([antes, k, larg]); return k;
+  }, null));
+  /* partes do terreno onde o visitante não entra; aparecem com o nome, mas não são destino */
+  const ZONAS = [{ nome: 'Área em construção', obra: true, p: [98, 1, -52] }, { nome: 'Área de funcionários', p: [-54, 1, 64] }];
   const $ = i => document.getElementById(i);
   const por = id => LUGARES.find(l => l.id === id);
   const calmo = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -48,7 +83,7 @@
   $('ponto').innerHTML = opcoes;
   for (const i of ['origem', 'origem2']) $(i).innerHTML = '<option value="gps">Minha localização</option>' + opcoes;
   $('lugares').innerHTML = LUGARES.map((l, i) => `<button data-id="${l.id}"><i>${i + 1}</i>${l.nome}</button>`).join('');
-  $('pinos').innerHTML = LUGARES.map((l, i) => `<button class="pino" data-id="${l.id}" aria-label="${l.nome}"><b>${i + 1}</b><span>${l.nome}</span></button>`).join('') + '<i id="eu" hidden></i>';
+  $('pinos').innerHTML = LUGARES.map((l, i) => `<button class="pino" data-id="${l.id}" aria-label="${l.nome}"><b>${i + 1}</b><span>${l.nome}</span></button>`).join('') + ZONAS.map(z => `<span class="zona${z.obra ? ' obra' : ''}">${z.nome}</span>`).join('') + '<i id="eu" hidden></i>';
 
   const falhou = () => { $('aviso').textContent = 'Este aparelho não conseguiu abrir o 3D. Tente atualizar o navegador.'; };
 
@@ -57,12 +92,12 @@
     const tela = $('mapa');
     const render = new THREE.WebGLRenderer({ canvas: tela, antialias: true });
     render.shadowMap.enabled = true; render.shadowMap.type = THREE.PCFSoftShadowMap; render.shadowMap.autoUpdate = false; render.shadowMap.needsUpdate = true;
-    const { scene, tempo, nuvens } = criarParque(THREE, leve, render.capabilities.maxTextureSize, LIGA.map(l => l.map(k => NOS[k])));
+    const { scene, tempo, nuvens } = criarParque(THREE, leve, render.capabilities.maxTextureSize, LIGA.map(([a, b, larg]) => [NOS[a], NOS[b], larg]));
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 3400);
     const controle = new THREE.OrbitControls(camera, tela);
     Object.assign(controle, { enableDamping: true, dampingFactor: .08, maxPolarAngle: 1.5, minDistance: 14, maxDistance: 620, screenSpacePanning: false, rotateSpeed: .6 });
 
-    let W = 0, H = 0, bordas = { e: 0, b: 0, t: 0 }, origem = 'entrada', atual = null, voo = null, passeio = null, seguindo = false, mexeu = true;
+    let W = 0, H = 0, bordas = { e: 0, b: 0, t: 0 }, origem = 'entrada', atual = null, porta = 0, voo = null, passeio = null, seguindo = false, mexeu = true;
 
     /* ---------- enquadramento ---------- */
     const medir = () => {
@@ -135,7 +170,7 @@
     const marcar = () => document.querySelectorAll('.pino').forEach(b => { b.classList.toggle('on', b.dataset.id === atual); b.classList.toggle('aqui', b.dataset.id === origem && !!rotaAtual); });
     const abrirLista = () => { atual = null; limparRota(); secao('lista'); marcar(); verTudo(); };
     const abrirLugar = (id, recado = '') => {
-      const l = por(id); atual = id; limparRota();
+      const l = por(id); if (id !== atual) porta = 0; atual = id; limparRota();
       $('chegou').textContent = recado; $('chegou').hidden = !recado;
       $('nome').textContent = l.nome; $('texto').textContent = l.texto;
       $('bt-rota').hidden = id === origem;
@@ -180,19 +215,23 @@
       }
       return m;
     };
-    const caminho = destino => {
-      const r = rumoA(destino); let pts;
-      if (origem !== 'gps') pts = r.desde(por(origem).no);
-      else {
-        const e = encostar(gps.p), falta = k => dist(e.q, NOS[k]) + r.custo[k], n = falta(e.a) < falta(e.b) ? e.a : e.b;
-        pts = [e.q, ...r.desde(n)]; if (e.d > 12) pts.unshift(gps.p);
+    /* o melhor caminho até a entrada mais perto do lugar */
+    const caminho = destinos => {
+      let m = null;
+      const e = origem === 'gps' && encostar(gps.p), sai = e ? null : [].concat(por(origem).no)[0];
+      for (const b of destinos) {
+        const r = rumoA(b), falta = k => dist(e.q, NOS[k]) + r.custo[k], n = sai || (falta(e.a) < falta(e.b) ? e.a : e.b), c = e ? falta(n) : r.custo[n];
+        if (!m || c < m.c) m = { c, pts: r.desde(n) };
       }
-      return pts.filter((p, i) => !i || dist(p, pts[i - 1]) > .6).map(p => new THREE.Vector3(p[0], 0, p[1]));
+      if (e) { m.pts.unshift(e.q); if (e.d > 12) m.pts.unshift(gps.p); }
+      return m.pts.filter((p, i) => !i || dist(p, m.pts[i - 1]) > .6).map(p => new THREE.Vector3(p[0], 0, p[1]));
     };
+    const portaDe = l => (l.portas || [])[porta] || l;
+    const nomeDe = l => portaDe(l).ate || l.ate || l.art + ' ' + l.nome;
     const CHEGOU = 14;
     /* desenha a rota até o lugar aberto; devolve false quando a pessoa já está nele */
     const tracar = () => {
-      const l = por(atual), pontos = caminho(l.no); if (pontos.length < 2) return false;
+      const l = por(atual), pontos = caminho([].concat(portaDe(l).no)); if (pontos.length < 2) return false;
       const curva = new THREE.CatmullRomCurve3(pontos, false, 'catmullrom', .28), comp = curva.getLength();
       if (origem === 'gps' && comp < CHEGOU) return false;
       const n = Math.ceil(comp / 1.2), P = [], U = [], I = [], larg = 1.7;
@@ -206,7 +245,7 @@
       for (const [k, cor] of [[0, '#f0501a'], [1, '#ffc629']]) { if (!k && origem === 'gps') continue; const p = curva.getPointAt(k); for (const [r, c, y] of [[3.6, '#ffffff', .5], [2.7, cor, .56]]) { const m = new THREE.Mesh(new THREE.CircleGeometry(r, 28), new THREE.MeshBasicMaterial({ color: c, depthTest: false })); m.renderOrder = 7 + y; m.rotation.x = -Math.PI / 2; m.position.set(p.x, y, p.z); marcas.add(m); } }
       fita.visible = marcas.visible = true; rotaAtual = { curva, comp }; gps.tracado = gps.p; mexeu = true;
       const metros = Math.round(comp / 10) * 10;
-      $('r-titulo').textContent = 'Até ' + (l.ate || l.art + ' ' + l.nome); $('r-min').textContent = Math.max(1, Math.round(comp / 65)) + ' min'; $('r-metros').textContent = `a pé, cerca de ${metros} m`;
+      $('r-titulo').textContent = 'Até ' + nomeDe(l); $('r-min').textContent = Math.max(1, Math.round(comp / 65)) + ' min'; $('r-metros').textContent = `a pé, cerca de ${metros} m`;
       $('bt-andar').textContent = origem === 'gps' ? 'Começar' : 'Andar pela rota';
       return true;
     };
@@ -215,7 +254,9 @@
       if (l.id === origem) return abrirLugar(l.id);
       if (!tracar()) return abrirLugar(l.id, 'Você já está aqui');
       const inicio = o ? new THREE.Vector3(...o.pino) : new THREE.Vector3(gps.p[0], 0, gps.p[1]);
-      $('origem2').value = origem; secao('rota'); marcar();
+      $('origem2').value = origem;
+      $('portas').hidden = !l.portas; $('portas').innerHTML = (l.portas || []).map((p, i) => `<button class="bt leve" data-porta="${i}" aria-pressed="${i === porta}">${p.nome}</button>`).join('');
+      secao('rota'); marcar();
       const g2 = geral(W, H, bordas, 60, [...rotaAtual.curva.getSpacedPoints(24), new THREE.Vector3(...l.pino), inicio, ...(l.id === 'surf-hill' || origem === 'surf-hill' ? [new THREE.Vector3(186, 30, 58)] : [])], 120);
       voar(g2.p, g2.a);
     };
@@ -284,7 +325,7 @@
     const andar = () => {
       if (!rotaAtual) return;
       if (origem === 'gps') return seguir();
-      $('painel').hidden = true; $('andar').hidden = false; $('a-texto').textContent = 'Indo até ' + (por(atual).ate || por(atual).art + ' ' + por(atual).nome); $('pinos').classList.add('quieto');
+      $('painel').hidden = true; $('andar').hidden = false; $('a-texto').textContent = 'Indo até ' + nomeDe(por(atual)); $('pinos').classList.add('quieto');
       medir(); voo = null; controle.enabled = false;
       passeio = { ...rotaAtual, d: 0, t: performance.now(), destino: atual, p0: camera.position.clone(), a0: controle.target.clone() };
     };
@@ -292,6 +333,7 @@
 
     /* ---------- pinos ---------- */
     const pinos = LUGARES.map((l, i) => { const el = $('pinos').children[i]; return { l, el, v: new THREE.Vector3(...l.pino), larg: el.offsetWidth }; });
+    const zonas = ZONAS.map((z, i) => { const el = $('pinos').children[LUGARES.length + i]; return { el, v: new THREE.Vector3(...z.p), larg: el.offsetWidth }; });
     const pv = new THREE.Vector3(), eu = $('eu');
     const posicionar = () => {
       if (gps.p) { pv.set(roda.position.x, .5, roda.position.z).project(camera); eu.style.visibility = pv.z > 1 ? 'hidden' : 'visible'; eu.style.transform = `translate(${((pv.x + 1) / 2 * W).toFixed(1)}px,${((1 - pv.y) / 2 * H).toFixed(1)}px)`; }
@@ -308,6 +350,11 @@
         const r = [o.x, o.y, o.larg], cabe = o.x + o.larg < W - 4 && !nomes.some(n => cruza(r, n)) && !vis.some(p => p !== o && cruza(r, [p.x, p.y, 34]));
         o.el.classList.toggle('mini', !cabe); if (cabe) nomes.push(r);
       }
+      for (const z of zonas) {
+        pv.copy(z.v).project(camera); const x = (pv.x + 1) / 2 * W - z.larg / 2, y = (1 - pv.y) / 2 * H - 15, r = [x, y, z.larg];
+        z.el.style.visibility = pv.z > 1 || x < 0 || x + z.larg > W || y < 0 || y > H || nomes.some(n => cruza(r, n)) || vis.some(p => cruza(r, [p.x, p.y, 34])) ? 'hidden' : 'visible';
+        z.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
+      }
     };
     /* ---------- cartaz ---------- */
     const enderecoDe = id => (ENDERECO || location.origin + location.pathname) + '#aqui-' + id;
@@ -319,6 +366,10 @@
       g.drawImage(desenhar(vista.cam, mw, A), 0, 0);
       g.textBaseline = 'middle';
       const bola = (x, y, r, t, cor, tx) => { g.beginPath(); g.arc(x, y, r, 0, 7); g.fillStyle = '#fff'; g.fill(); g.beginPath(); g.arc(x, y, r * .84, 0, 7); g.fillStyle = cor; g.fill(); g.fillStyle = tx; g.font = `800 ${r * 1.05}px Nunito`; g.textAlign = 'center'; g.fillText(t, x, y + r * .07); };
+      for (const z of ZONAS) {
+        pv.set(...z.p).project(vista.cam); const x = (pv.x + 1) / 2 * mw, y = (1 - pv.y) / 2 * A; g.font = `800 ${12 * u}px Nunito`; g.textAlign = 'center'; const w = g.measureText(z.nome).width + 16 * u;
+        g.fillStyle = z.obra ? '#f0701a' : '#5b6f78'; g.fillRect(x - w / 2, y - 10 * u, w, 20 * u); g.fillStyle = '#fff'; g.fillText(z.nome, x, y + u);
+      }
       LUGARES.map((l, i) => [l, i]).sort((a, b) => (a[0].id === id) - (b[0].id === id)).forEach(([l, i]) => {
         pv.set(...l.pino).project(vista.cam); const x = (pv.x + 1) / 2 * mw, y = (1 - pv.y) / 2 * A, aqui = l.id === id, r = 11.5 * u;
         g.fillStyle = '#fff'; g.fillRect(x - u, y - 6 * u, 2 * u, 12 * u);
@@ -356,6 +407,7 @@
     document.querySelectorAll('.gps').forEach(b => { b.onclick = ligarGps; });
     $('bt-cima').onclick = abrirLista; $('bt-voltar').onclick = abrirLista; $('bt-sobre-fim').onclick = abrirLista;
     $('bt-sobre').onclick = () => { atual = null; limparRota(); secao('sobre'); marcar(); verTudo(); };
+    $('portas').onclick = e => { const b = e.target.closest('[data-porta]'); if (b && +b.dataset.porta !== porta) { porta = +b.dataset.porta; abrirRota(); } };
     $('bt-rota').onclick = abrirRota; $('bt-andar').onclick = andar;
     $('bt-fim').onclick = () => abrirLugar(atual);
     $('bt-parar').onclick = () => { pararPasseio(); abrirRota(); };
