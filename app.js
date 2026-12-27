@@ -3,6 +3,9 @@
   /* Endereço que vai dentro do QR Code. Vazio: usa o endereço onde o mapa estiver no ar. */
   const ENDERECO = '';
 
+  /* WhatsApp do contato comercial, só números e com DDD, por exemplo '77999990000'. Vazio: a plaquinha não aparece. */
+  const WHATSAPP = '';
+
   /* No link de exemplo o navegador bloqueia o GPS, e o mapa oferece uma demonstração no lugar. */
   const EXEMPLO = ENDERECO.includes('claude.ai') && window.self !== window.top;
 
@@ -83,7 +86,10 @@
   $('ponto').innerHTML = opcoes;
   for (const i of ['origem', 'origem2']) $(i).innerHTML = '<option value="gps">Minha localização</option>' + opcoes;
   $('lugares').innerHTML = LUGARES.map((l, i) => `<button data-id="${l.id}"><i>${i + 1}</i>${l.nome}</button>`).join('');
-  $('pinos').innerHTML = LUGARES.map((l, i) => `<button class="pino" data-id="${l.id}" aria-label="${l.nome}"><b>${i + 1}</b><span>${l.nome}</span></button>`).join('') + ZONAS.map(z => `<span class="zona${z.obra ? ' obra' : ''}">${z.nome}</span>`).join('') + '<i id="eu" hidden></i>';
+  $('pinos').innerHTML = LUGARES.map((l, i) => `<button class="pino" data-id="${l.id}" aria-label="${l.nome}"><b>${i + 1}</b><span>${l.nome}</span></button>`).join('') + ZONAS.map(z => `<span class="zona${z.obra ? ' obra' : ''}">${z.nome}</span>`).join('') + '<i id="eu" hidden></i>'
+    + (WHATSAPP && `<a id="ajuda" href="https://wa.me/55${WHATSAPP}" target="_blank" rel="noopener"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 2a14 14 0 0 0-12 21.2L2.2 30l7-1.8A14 14 0 1 0 16 2z" fill="#1faa53"/><path d="M11.6 9.2c-.3-.7-.6-.7-.9-.7h-.8c-.3 0-.7.1-1.1.5-.4.4-1.4 1.4-1.4 3.4s1.5 4 1.7 4.2c.2.3 2.9 4.6 7.1 6.2 3.5 1.4 4.2 1.1 5 1 .8-.1 2.4-1 2.8-1.9.3-1 .3-1.8.2-1.9-.1-.2-.4-.3-.8-.5l-2.8-1.4c-.4-.1-.7-.2-1 .2l-1.3 1.6c-.2.3-.5.3-.9.1-.4-.2-1.7-.6-3.300-2-1.200-1.100-2-2.400-2.300-2.800-.2-.4 0-.6.2-.8l.6-.7c.2-.2.300-.4.400-.7.100-.3 0-.5 0-.7z" fill="#fff"/></svg><span><b>Precisa de ajuda?</b>Contato comercial<br>${WHATSAPP.replace(/^(\d\d)(\d+)(\d{4})$/, '($1) $2-$3')}</span></a>`);
+
+  if (WHATSAPP) { $('contato').hidden = false; $('contato').href = $('ajuda').href; $('contato').textContent = 'Precisa de ajuda? ' + $('ajuda').innerText.split('\n').pop(); }
 
   const falhou = () => { $('aviso').textContent = 'Este aparelho não conseguiu abrir o 3D. Tente atualizar o navegador.'; };
 
@@ -95,15 +101,16 @@
     const { scene, tempo, nuvens } = criarParque(THREE, leve, render.capabilities.maxTextureSize, LIGA.map(([a, b, larg]) => [NOS[a], NOS[b], larg]));
     const camera = new THREE.PerspectiveCamera(38, 1, 1, 3400);
     const controle = new THREE.OrbitControls(camera, tela);
-    Object.assign(controle, { enableDamping: true, dampingFactor: .08, maxPolarAngle: 1.5, minDistance: 14, maxDistance: 620, screenSpacePanning: false, rotateSpeed: .6 });
+    Object.assign(controle, { enableDamping: true, dampingFactor: .08, maxPolarAngle: 1.5, minDistance: 14, maxDistance: 900, screenSpacePanning: false, rotateSpeed: .6 });
 
-    let W = 0, H = 0, bordas = { e: 0, b: 0, t: 0 }, origem = 'entrada', atual = null, porta = 0, voo = null, passeio = null, seguindo = false, mexeu = true;
+    let W = 0, H = 0, bordas = { e: 0, b: 0, t: 0 }, cabeca = [], origem = 'entrada', atual = null, porta = 0, voo = null, passeio = null, seguindo = false, mexeu = true;
 
     /* ---------- enquadramento ---------- */
     const medir = () => {
       W = innerWidth; H = innerHeight;
       const estreito = W <= 760, p = $('painel');
       bordas = { t: estreito ? 100 : 74, e: estreito || p.hidden ? 0 : 360, b: estreito && !p.hidden ? p.offsetHeight : 0 };
+      cabeca = [...document.querySelectorAll('#marca,#acoes button')].map(e => { const r = e.getBoundingClientRect(); return [r.x - 6, r.y - 6, r.width + 12, r.height + 12]; });
       render.setPixelRatio(Math.min(devicePixelRatio, 2)); render.setSize(W, H, false);
       aplicar(); mexeu = true;
     };
@@ -111,10 +118,10 @@
     const EXTREMOS = [[-146, 0, -45], [-118, 0, -62], [-40, 6, -92], [0, 6, -90], [36, 0, -60], [84, 0, 14], [195, 30, 58], [186, 0, 66], [90, 0, 104], [30, 0, 92], [-14, 0, 86], [-176, 0, 98], [-140, 0, 138]].map(p => new THREE.Vector3(...p));
     /* em pé, no celular, basta o começo do estacionamento; os telhados de cima precisam caber na largura */
     const EM_PE = EXTREMOS.slice(0, -2).concat([[-152, 0, 116], [-19, 18, -92], [-67, 12, -78]].map(p => new THREE.Vector3(...p)));
-    const geral = (larg = W, alt = H, b = bordas, folga = 22, pontos = null, minimo = 0, altura = .92) => {
+    const enquadrar = (empe, larg, alt, b, folga, pontos, minimo, altura) => {
       const cam = new THREE.PerspectiveCamera(camera.fov, larg / alt, 1, 3400);
       cam.setViewOffset(larg, alt, -b.e / 2, (b.b - (b.b ? b.t : 0)) / 2, larg, alt);
-      const uw = larg - b.e, uh = alt - b.b - b.t, empe = uw / uh < .95;
+      const uw = larg - b.e, uh = alt - b.b - b.t;
       const dir = (empe ? new THREE.Vector3(-1, 1.05, .16) : new THREE.Vector3(-.16, altura, 1)).normalize();
       const alvo = new THREE.Vector3(20, 0, 0), v = new THREE.Vector3(); let d = 330;
       for (let k = 0; k < 14; k++) {
@@ -127,7 +134,12 @@
         alvo.addScaledVector(lado, dx * .9).addScaledVector(dirXZ, -dy / dir.y * .8);
         d *= 1 + (Math.max((x1 - x0) / (uw - folga * 2), (y1 - y0) / (uh - folga)) - 1) * .85; d = Math.max(d, minimo);
       }
-      return { p: alvo.clone().addScaledVector(dir, d), a: alvo, cam };
+      return { p: alvo.clone().addScaledVector(dir, d), a: alvo, cam, d };
+    };
+    /* olha o parque pelo lado em que ele aparece maior nesta tela; o cartaz sai sempre deitado */
+    const geral = (larg = W, alt = H, b = bordas, folga = 22, pontos = null, minimo = 0, cartaz = 0) => {
+      const ver = (empe, pts, min) => enquadrar(empe, larg, alt, b, folga, pts, min, cartaz || .92);
+      return ver(!cartaz && ver(true, null, 0).d < ver(false, null, 0).d, pontos, minimo);
     };
     const voar = (p, a, ms = 1500) => {
       passeio = null; guia.visible = false;
@@ -334,6 +346,7 @@
     /* ---------- pinos ---------- */
     const pinos = LUGARES.map((l, i) => { const el = $('pinos').children[i]; return { l, el, v: new THREE.Vector3(...l.pino), larg: el.offsetWidth }; });
     const zonas = ZONAS.map((z, i) => { const el = $('pinos').children[LUGARES.length + i]; return { el, v: new THREE.Vector3(...z.p), larg: el.offsetWidth }; });
+    const ajuda = $('ajuda') && { el: $('ajuda'), locais: [[138, -14], [160, 116], [178, -80], [110, 132]].map(([x, z]) => new THREE.Vector3(x, 0, z)), em: 0, larg: $('ajuda').offsetWidth, alt: $('ajuda').offsetHeight + 12 };
     const pv = new THREE.Vector3(), eu = $('eu');
     const posicionar = () => {
       if (gps.p) { pv.set(roda.position.x, .5, roda.position.z).project(camera); eu.style.visibility = pv.z > 1 ? 'hidden' : 'visible'; eu.style.transform = `translate(${((pv.x + 1) / 2 * W).toFixed(1)}px,${((1 - pv.y) / 2 * H).toFixed(1)}px)`; }
@@ -350,9 +363,19 @@
         const r = [o.x, o.y, o.larg], cabe = o.x + o.larg < W - 4 && !nomes.some(n => cruza(r, n)) && !vis.some(p => p !== o && cruza(r, [p.x, p.y, 34]));
         o.el.classList.toggle('mini', !cabe); if (cabe) nomes.push(r);
       }
+      /* a plaquinha usa o primeiro canto livre perto do tobogã, e some quando cobriria um lugar ou os botões de cima */
+      let placa = null;
+      if (ajuda) {
+        for (const i of [ajuda.em, 0, 1, 2, 3]) {
+          pv.copy(ajuda.locais[i]).project(camera); const x = (pv.x + 1) / 2 * W - ajuda.larg / 2, y = (1 - pv.y) / 2 * H - ajuda.alt;
+          const bate = [...cabeca, ...nomes, ...vis.map(p => [p.x, p.y, 34])].some(n => x < n[0] + n[2] && x + ajuda.larg > n[0] && y < n[1] + (n[3] || 30) && y + ajuda.alt > n[1]);
+          if (pv.z < 1 && x > bordas.e + 4 && x + ajuda.larg < W - 4 && y > 4 && y + ajuda.alt < H - bordas.b && !bate) { placa = [x, y]; ajuda.em = i; break; }
+        }
+        ajuda.el.style.visibility = placa ? 'visible' : 'hidden'; if (placa) ajuda.el.style.transform = `translate(${placa[0].toFixed(1)}px,${placa[1].toFixed(1)}px)`;
+      }
       for (const z of zonas) {
         pv.copy(z.v).project(camera); const x = (pv.x + 1) / 2 * W - z.larg / 2, y = (1 - pv.y) / 2 * H - 15, r = [x, y, z.larg];
-        z.el.style.visibility = pv.z > 1 || x < 0 || x + z.larg > W || y < 0 || y > H || nomes.some(n => cruza(r, n)) || vis.some(p => cruza(r, [p.x, p.y, 34])) ? 'hidden' : 'visible';
+        z.el.style.visibility = pv.z > 1 || x < 0 || x + z.larg > W || y < 0 || y > H || nomes.some(n => cruza(r, n)) || vis.some(p => cruza(r, [p.x, p.y, 34])) || (placa && x < placa[0] + ajuda.larg && x + z.larg > placa[0] && y < placa[1] + ajuda.alt && y + 30 > placa[1]) ? 'hidden' : 'visible';
         z.el.style.transform = `translate(${x.toFixed(1)}px,${y.toFixed(1)}px)`;
       }
     };
